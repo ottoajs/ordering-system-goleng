@@ -24,7 +24,7 @@ const (
 type Customer struct {
 	ID        string
 	Name      valueobjects.CustomerName
-	Email     string
+	Email     valueobjects.Email
 	Phone     string
 	Status    CustomerStatus
 	CreatedAt time.Time
@@ -40,7 +40,7 @@ type Customer struct {
 // regra de validação impeça sua criação.
 func NewCustomer(
 	name valueobjects.CustomerName,
-	email string,
+	email valueobjects.Email,
 	phone string,
 ) (*Customer, error) {
 
