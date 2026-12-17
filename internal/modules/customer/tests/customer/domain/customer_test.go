@@ -20,7 +20,8 @@ func TestNewCustomer(t *testing.T) {
 	email, err :=valueobjects.NewEmail("otto@email.com")
 	require.NoError(t, err)
 
-	phone := "12999999999"
+	phone, err :=valueobjects.NewPhone("+5512999999999")
+	require.NoError(t, err)
 
 	// Act
 	customer, err := entities.NewCustomer(name, email, phone)
@@ -34,7 +35,7 @@ func TestNewCustomer(t *testing.T) {
 
 	assert.Equal(t, "Otto Agnelo", customer.Name.Value())
 	assert.Equal(t, "otto@email.com", customer.Email.Value())
-	assert.Equal(t, phone, customer.Phone)
+	assert.Equal(t, "+5512999999999", customer.Phone.String())
 	assert.Equal(t, entities.CustomerStatusActive, customer.Status)
 
 	assert.False(t, customer.CreatedAt.IsZero())

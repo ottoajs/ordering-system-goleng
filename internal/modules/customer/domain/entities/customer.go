@@ -1,4 +1,3 @@
-
 package entities
 
 import (
@@ -25,7 +24,7 @@ type Customer struct {
 	ID        string
 	Name      valueobjects.CustomerName
 	Email     valueobjects.Email
-	Phone     string
+	Phone     valueobjects.Phone
 	Status    CustomerStatus
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -41,7 +40,7 @@ type Customer struct {
 func NewCustomer(
 	name valueobjects.CustomerName,
 	email valueobjects.Email,
-	phone string,
+	phone valueobjects.Phone,
 ) (*Customer, error) {
 
 	now := time.Now()
