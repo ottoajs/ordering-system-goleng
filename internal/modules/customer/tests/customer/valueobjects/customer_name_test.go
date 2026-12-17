@@ -1,4 +1,4 @@
-package customer_name_test
+package valueobjects
 
 import (
 	"testing"
