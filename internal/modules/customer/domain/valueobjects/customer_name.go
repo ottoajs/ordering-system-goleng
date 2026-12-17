@@ -3,29 +3,42 @@ package valueobjects
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 )
 
-var ErrEmptyCustomerName = errors.New("customer name cannot be empty")
+// maxCustomerNameLength é o máximo de caracteres do nome.
+const maxCustomerNameLength = 150
+
+var (
+	// ErrEmptyCustomerName indica que o nome veio vazio.
+	ErrEmptyCustomerName = errors.New("customer name cannot be empty")
+	// ErrCustomerNameTooLong indica que o nome passou do limite.
+	ErrCustomerNameTooLong = errors.New("customer name is too long")
+)
 
 // CustomerName representa o nome de um cliente.
 type CustomerName struct {
 	value string
 }
 
-// NewCustomerName cria um CustomerName válido.
+// NewCustomerName cria um nome válido.
 func NewCustomerName(value string) (CustomerName, error) {
+	// Remove espaços do começo e do fim.
 	value = strings.TrimSpace(value)
 
 	if value == "" {
 		return CustomerName{}, ErrEmptyCustomerName
 	}
 
-	return CustomerName{
-		value: value,
-	}, nil
+	// Conta caracteres, não bytes: "ã" conta como um só.
+	if utf8.RuneCountInString(value) > maxCustomerNameLength {
+		return CustomerName{}, ErrCustomerNameTooLong
+	}
+
+	return CustomerName{value: value}, nil
 }
 
-// Value retorna o valor do nome.
-func (n CustomerName) Value() string {
+// String retorna o nome como texto.
+func (n CustomerName) String() string {
 	return n.value
 }

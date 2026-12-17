@@ -179,3 +179,19 @@ go test ./...
 Construir uma aplicação simples em sua operação, consistente em sua arquitetura e preparada para evoluir.
 
 Cada componente deverá possuir uma responsabilidade clara, cada dependência deverá ter uma justificativa e cada decisão arquitetural deverá contribuir para a qualidade do software.
+
+
+## Para mostrar um resumo limpo:
+gotestsum --format short -- ./...
+
+## Para mostrar somente os testes que falharam:
+gotestsum --format failures -- ./...
+
+
+## Para mostrar um resumo detalhado:
+gotestsum --format testname -- ./...
+
+
+chmod +x scripts/db.sh   # só na primeira vez
+./scripts/db.sh          # sobe e aplica o que faltar
+./scripts/db.sh down     # desliga os bancos

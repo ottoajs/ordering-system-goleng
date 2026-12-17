@@ -1,6 +1,7 @@
-package valueobjects
+package valueobjects_test
 
 import (
+	"strings"
 	"testing"
 
 	"ordering-system-goleng/internal/modules/customer/domain/valueobjects"
@@ -9,50 +10,32 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestNewCustomerName testa a criação do nome em vários cenários.
 func TestNewCustomerName(t *testing.T) {
-	// Arrange
-	value := "Otto Agnelo"
+	// "ã" ocupa 2 bytes, mas deve contar como 1 caractere.
+	maxName := strings.Repeat("ã", 150)
 
-	// Act
-	name, err := valueobjects.NewCustomerName(value)
+	tests := []struct {
+		name    string
+		input   string
+		want    string
+		wantErr error
+	}{
+		{name: "valid name", input: "Otto Agnelo", want: "Otto Agnelo"},
+		{name: "trims spaces", input: " Otto Agnelo ", want: "Otto Agnelo"},
+		{name: "maximum length", input: maxName, want: maxName},
+		{name: "empty", input: "", wantErr: valueobjects.ErrEmptyCustomerName},
+		{name: "only spaces", input: "  ", wantErr: valueobjects.ErrEmptyCustomerName},
+		{name: "too long", input: maxName + "a", wantErr: valueobjects.ErrCustomerNameTooLong},
+	}
 
-	// Assert
-	require.NoError(t, err)
-	assert.Equal(t, value, name.Value())
-}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			name, err := valueobjects.NewCustomerName(tt.input)
 
-func TestNewCustomerNameWithEmptyValue(t *testing.T) {
-	// Arange
-	value := ""
-
-	// Act
-	name, err := valueobjects.NewCustomerName(value)
-
-	// Assert
-	require.ErrorIs(t, err, valueobjects.ErrEmptyCustomerName)
-	assert.Empty(t, name.Value())
-}
-
-func TestNewCustomerNameWithWhitespace(t *testing.T) {
-	// Arrange
-	value := "  "
-
-	// Act
-	name, err := valueobjects.NewCustomerName(value)
-
-	// Assert
-	require.ErrorIs(t, err, valueobjects.ErrEmptyCustomerName)
-	assert.Empty(t, name.Value())
-}
-
-func TestNewCustomerNameTrimsWhitespace(t *testing.T) {
-	// Arrange
-	value := " Otto Agnelo "
-	
-	// Act
-	name, err := valueobjects.NewCustomerName(value)
-
-	// Assert
-	require.NoError(t, err)
-	assert.Equal(t, "Otto Agnelo", name.Value())
+			// Quando wantErr é nil, confirma que não houve erro.
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, name.String())
+		})
+	}
 }

@@ -1,49 +1,69 @@
-package valueobjects
+package entities_test
 
 import (
 	"testing"
-	"time"
 
-	entities "ordering-system-goleng/internal/modules/customer/domain/entities"
-	valueobjects "ordering-system-goleng/internal/modules/customer/domain/valueobjects"
+	"ordering-system-goleng/internal/modules/customer/domain/entities"
+	"ordering-system-goleng/internal/modules/customer/domain/valueobjects"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewCustomer(t *testing.T) {
-	// Arrange
-	name, err :=valueobjects.NewCustomerName("Otto Agnelo")
+// newValidCustomer cria um cliente para ser usado nos testes.
+func newValidCustomer(t *testing.T) *entities.Customer {
+	// Helper faz o erro apontar para o teste que chamou a função.
+	t.Helper()
+
+	name, err := valueobjects.NewCustomerName("Otto Agnelo")
 	require.NoError(t, err)
 
-	email, err :=valueobjects.NewEmail("otto@email.com")
+	email, err := valueobjects.NewEmail("otto@email.com")
 	require.NoError(t, err)
 
-	phone, err :=valueobjects.NewPhone("+5512999999999")
+	phone, err := valueobjects.NewPhone("+5512999999999")
 	require.NoError(t, err)
 
-	// Act
 	customer, err := entities.NewCustomer(name, email, phone)
-
-	// Assert
 	require.NoError(t, err)
 	require.NotNil(t, customer)
 
-	assert.NotEmpty(t, customer.ID)
-	assert.True(t, uuid.Validate(customer.ID) == nil)
+	return customer
+}
 
-	assert.Equal(t, "Otto Agnelo", customer.Name.Value())
-	assert.Equal(t, "otto@email.com", customer.Email.Value())
-	assert.Equal(t, "+5512999999999", customer.Phone.String())
-	assert.Equal(t, entities.CustomerStatusActive, customer.Status)
+// TestNewCustomer confere os dados de um cliente recém-criado.
+func TestNewCustomer(t *testing.T) {
+	customer := newValidCustomer(t)
 
-	assert.False(t, customer.CreatedAt.IsZero())
-	assert.False(t, customer.UpdatedAt.IsZero())
-	assert.WithinDuration(
-		t,
-		customer.CreatedAt,
-		customer.UpdatedAt,
-		time.Second,
+	assert.NoError(t, uuid.Validate(customer.ID()))
+	assert.Equal(t, "Otto Agnelo", customer.Name().String())
+	assert.Equal(t, "otto@email.com", customer.Email().String())
+	assert.Equal(t, "+5512999999999", customer.Phone().String())
+	assert.Equal(t, entities.CustomerStatusActive, customer.Status())
+	assert.False(t, customer.CreatedAt().IsZero())
+	assert.Equal(t, customer.CreatedAt(), customer.UpdatedAt())
+}
+
+// TestNewCustomerWithEmptyData garante que dados vazios são recusados.
+func TestNewCustomerWithEmptyData(t *testing.T) {
+	customer, err := entities.NewCustomer(
+		valueobjects.CustomerName{},
+		valueobjects.Email{},
+		valueobjects.Phone{},
 	)
+
+	require.ErrorIs(t, err, entities.ErrIncompleteCustomer)
+	assert.Nil(t, customer)
+}
+
+// TestCustomerStatusChange testa desativar e reativar o cliente.
+func TestCustomerStatusChange(t *testing.T) {
+	customer := newValidCustomer(t)
+
+	customer.Deactivate()
+	assert.Equal(t, entities.CustomerStatusInactive, customer.Status())
+
+	customer.Activate()
+	assert.Equal(t, entities.CustomerStatusActive, customer.Status())
 }
