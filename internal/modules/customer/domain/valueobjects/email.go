@@ -2,12 +2,22 @@ package valueobjects
 
 import (
 	"errors"
-	"net/mail"
 	"strings"
 )
 
+const (
+	// maxEmailLength é o tamanho máximo do e-mail completo.
+	maxEmailLength = 254
+	// maxLocalPartLength é o máximo do trecho antes do "@".
+	maxLocalPartLength = 64
+	// maxDomainLabelLength é o máximo de cada trecho do domínio.
+	maxDomainLabelLength = 63
+)
+
 var (
-	ErrEmptyEmail   = errors.New("email cannot be empty")
+	// ErrEmptyEmail indica que o e-mail veio vazio.
+	ErrEmptyEmail = errors.New("email cannot be empty")
+	// ErrInvalidEmail indica que o formato do e-mail é inválido.
 	ErrInvalidEmail = errors.New("invalid email")
 )
 
@@ -16,134 +26,92 @@ type Email struct {
 	value string
 }
 
-// NewEmail cria um Email após validar seu endereço.
+// NewEmail valida o texto recebido e cria um Email.
 func NewEmail(value string) (Email, error) {
+	// Remove espaços do começo e do fim.
 	value = strings.TrimSpace(value)
 
 	if value == "" {
 		return Email{}, ErrEmptyEmail
 	}
 
-	// Um endereço de e-mail não pode ultrapassar 254 bytes.
-	if len(value) > 254 {
+	if len(value) > maxEmailLength {
 		return Email{}, ErrInvalidEmail
 	}
 
-	// Não permite espaços ou caracteres de controle internos.
-	for _, char := range value {
-		if char <= 32 || char == 127 {
-			return Email{}, ErrInvalidEmail
-		}
-	}
-
-	// Exige exatamente um caractere @.
-	if strings.Count(value, "@") != 1 {
+	// Divide no primeiro "@". found será false se não houver "@".
+	// Um segundo "@" será recusado na validação do domínio.
+	localPart, domain, found := strings.Cut(value, "@")
+	if !found || !isValidLocalPart(localPart) || !isValidDomain(domain) {
 		return Email{}, ErrInvalidEmail
 	}
 
-	parts := strings.SplitN(value, "@", 2)
-	localPart := parts[0]
-	domain := parts[1]
-
-	// A parte local não pode ultrapassar 64 bytes.
-	if len(localPart) == 0 || len(localPart) > 64 {
-		return Email{}, ErrInvalidEmail
-	}
-
-	// Exige um domínio com pelo menos dois segmentos.
-	if !strings.Contains(domain, ".") {
-		return Email{}, ErrInvalidEmail
-	}
-
-	// Valida a estrutura do endereço.
-	parsed, err := mail.ParseAddress(value)
-	if err != nil || parsed.Address != value {
-		return Email{}, ErrInvalidEmail
-	}
-
-	// Valida os caracteres permitidos na parte local.
-	if !isValidLocalPart(localPart) {
-		return Email{}, ErrInvalidEmail
-	}
-
-	// Valida a estrutura do domínio.
-	if !isValidDomain(domain) {
-		return Email{}, ErrInvalidEmail
-	}
-
-	return Email{
-		value: value,
-	}, nil
+	// O domínio não diferencia maiúsculas, então salvamos em minúsculas.
+	return Email{value: localPart + "@" + strings.ToLower(domain)}, nil
 }
 
-// isValidLocalPart valida a parte local do endereço.
+// String retorna o endereço de e-mail.
+func (e Email) String() string {
+	return e.value
+}
+
+// isValidLocalPart valida o trecho antes do "@".
 func isValidLocalPart(value string) bool {
+	if value == "" || len(value) > maxLocalPartLength {
+		return false
+	}
+
+	// Não pode começar ou terminar com ponto, nem ter dois seguidos.
 	if strings.HasPrefix(value, ".") ||
 		strings.HasSuffix(value, ".") ||
 		strings.Contains(value, "..") {
 		return false
 	}
 
+	// Confere um caractere por vez.
 	for _, char := range value {
-		if char >= 'a' && char <= 'z' {
-			continue
+		if !isASCIILetterOrDigit(char) &&
+			!strings.ContainsRune("!#$%&'*+-/=?^_`{|}~.", char) {
+			return false
 		}
-
-		if char >= 'A' && char <= 'Z' {
-			continue
-		}
-
-		if char >= '0' && char <= '9' {
-			continue
-		}
-
-		if strings.ContainsRune("!#$%&'*+-/=?^_`{|}~.", char) {
-			continue
-		}
-
-		return false
 	}
 
 	return true
 }
 
-// isValidDomain valida os segmentos do domínio.
+// isValidDomain valida o trecho depois do "@".
 func isValidDomain(value string) bool {
-	if len(value) == 0 || len(value) > 253 {
-		return false
-	}
-
+	// Separa "empresa.com.br" em "empresa", "com" e "br".
 	labels := strings.Split(value, ".")
 
+	// Exige pelo menos dois trechos.
 	if len(labels) < 2 {
 		return false
 	}
 
 	for _, label := range labels {
-		if len(label) == 0 || len(label) > 63 {
+		if label == "" || len(label) > maxDomainLabelLength {
 			return false
 		}
 
-		if label[0] == '-' || label[len(label)-1] == '-' {
+		// Um trecho não pode começar ou terminar com hífen.
+		if strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
 			return false
 		}
 
 		for _, char := range label {
-			if (char >= 'a' && char <= 'z') ||
-				(char >= 'A' && char <= 'Z') ||
-				(char >= '0' && char <= '9') ||
-				char == '-' {
-				continue
+			if !isASCIILetterOrDigit(char) && char != '-' {
+				return false
 			}
-
-			return false
 		}
 	}
 
 	return true
 }
 
-// Value retorna o endereço de e-mail.
-func (e Email) Value() string {
-	return e.value
+// isASCIILetterOrDigit informa se é uma letra sem acento ou um número.
+func isASCIILetterOrDigit(char rune) bool {
+	return (char >= 'a' && char <= 'z') ||
+		(char >= 'A' && char <= 'Z') ||
+		(char >= '0' && char <= '9')
 }
