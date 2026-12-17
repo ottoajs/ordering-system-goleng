@@ -190,3 +190,8 @@ gotestsum --format failures -- ./...
 
 ## Para mostrar um resumo detalhado:
 gotestsum --format testname -- ./...
+
+
+chmod +x scripts/db.sh   # só na primeira vez
+./scripts/db.sh          # sobe e aplica o que faltar
+./scripts/db.sh down     # desliga os bancos
