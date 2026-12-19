@@ -186,10 +186,12 @@ gotestsum --format failures -- ./...
 ```
 
 
-## Para mostrar um resumo detalhado:
+Para mostrar um resumo detalhado:
 ```bash
 gotestsum --format testname -- ./...
 ```
+
+# Scripts
 
 ```bash
 chmod +x scripts/db.sh   # só na primeira vez
